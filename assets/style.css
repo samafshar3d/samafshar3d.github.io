@@ -331,7 +331,7 @@ html:not(.js) .wipe input { display: none; }
 /* The name on the tube is a text field, set like the printed one. A patch of bare tube covers "Your Product" while
    someone types. --x is the label's own narrowing, --s makes long names smaller (main.js), and the mask is the light
    that runs across the print. 16px keeps phones from zooming in. */
-.contact-tube { --tw: min(52vw, 366px); position: relative; justify-self: center; display: grid; justify-items: center; gap: 10px; cursor: text; }
+.contact-tube { --tw: min(52vw, 366px); position: relative; place-self: center; display: grid; justify-items: center; gap: 10px; cursor: text; }   /* never stretched to the height of the form beside it: the name is placed in % of the tube */
 .tube-ask { font-weight: 600; line-height: 1.25; text-align: center; text-wrap: balance; }
 .tube-ask::after { content: ""; display: block; width: 1.5px; height: 26px; margin: 10px auto 0; background: var(--lead, currentColor); }
 .tube { position: relative; width: var(--tw); }
