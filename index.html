@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+a217Lsg+h4nh872/SCjlVg2qaxpKD8hp2pPvXzf5ss='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+a217Lsg+h4nh872/SCjlVg2qaxpKD8hp2pPvXzf5ss='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; base-uri 'none'; connect-src https://formspree.io/f/xjyrppjl; form-action https://formspree.io/f/xjyrppjl">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sam Afshar, 3D artist: product renders, product films and AI films</title>
 <meta name="description" content="Sam Afshar is a 3D artist. Product renders and films for ads, shops and social feeds, films made with AI, and robots and playgrounds modelled in Blender.">
@@ -261,13 +261,21 @@
 <section id="contact" class="contact">
   <div class="contact-main">
     <h2 class="big"><span class="w" style="--i:0">Got</span> <span class="w" style="--i:1">a</span> <span class="w" style="--i:2">product</span> <span class="w" style="--i:3">to</span> <span class="w" style="--i:4">show?</span></h2>
-    <p>Send me photos, sketches or a CAD file and tell me where the visuals will be used. <span class="free">Available for freelance work, remotely.</span></p>
-    <p class="mail-act"><button type="button" class="btn" data-copy="Samanafshar2000@gmail.com">Copy email</button> <a href="https://www.artstation.com/saman_r_afshar">ArtStation</a> <a href="https://www.linkedin.com/in/sam-afshar-3b1493275">LinkedIn</a></p>
+    <p>Tell me what it is and where the visuals will be used. You can email me photos, sketches or a CAD file. <span class="free">Available for freelance work, remotely.</span></p>
+    <form id="ask" class="ask" action="https://formspree.io/f/xjyrppjl" method="post" data-ask>
+      <label>Your name<input type="text" name="name" autocomplete="name" maxlength="80" required></label>
+      <label>Your email<input type="email" name="email" autocomplete="email" maxlength="120" required></label>
+      <label class="ask-wide">What do you need?<textarea name="message" rows="4" maxlength="4000" required></textarea></label>
+      <input type="hidden" name="subject" value="Portfolio message from {{ name }}">
+      <input class="ask-trap" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="ask-wide ask-send"><button type="submit" class="btn">Send message</button> <span role="status">Your message reaches me through Formspree.</span></p>
+    </form>
+    <p class="mail-act"><button type="button" class="btn ghost" data-copy="Samanafshar2000@gmail.com">Copy email</button> <a href="https://www.artstation.com/saman_r_afshar">ArtStation</a> <a href="https://www.linkedin.com/in/sam-afshar-3b1493275">LinkedIn</a></p>
   </div>
   <label class="contact-tube" data-label>
     <span class="tube-ask">Type your product’s name here</span>
     <span class="tube"><img class="cut " src="media/cut/tube.webp" width="1098" height="2727" alt="" loading="lazy" decoding="async" >
-      <input type="text" name="product" maxlength="24" placeholder=" " dir="auto" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+      <input type="text" name="product" form="ask" maxlength="24" placeholder=" " dir="auto" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
       <img class="cut tube-blank" src="media/cut/tube-blank.webp" width="810" height="131" alt="" loading="lazy" decoding="async" ></span>
   </label>
   <dl class="services"><div><dt>Product renders</dt><dd>Stills for shops, websites and ads, with a transparent background if you need one.</dd></div><div><dt>Product films</dt><dd>Short ads, macro shots and reveals.</dd></div><div><dt>AI films</dt><dd>Shots planned, generated and edited into a finished film.</dd></div><div><dt>3D modelling</dt><dd>Your product rebuilt from photos, sketches or CAD files.</dd></div><div><dt>Playgrounds</dt><dd>Parks, play areas and interiors, as stills or animation.</dd></div>
