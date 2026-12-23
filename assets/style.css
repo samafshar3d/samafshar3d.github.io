@@ -292,6 +292,15 @@ html:not(.js) .wipe input { display: none; }
 .contact-main p { max-width: 27em; }
 .free { font-weight: 600; }
 .mail-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; }
+.ask { display: grid; gap: 16px 14px; max-width: 40rem; }
+.ask label { display: grid; gap: 7px; font-weight: 600; }
+.ask :is(input, textarea) { width: 100%; min-height: 48px; padding: 11px 14px; border: 1.5px solid rgb(236 238 239 / .5); border-radius: 3px; background: rgb(9 10 11 / .82); color: var(--fg); font: 400 max(16px, 1rem)/1.45 var(--text); }
+.ask textarea { display: block; min-height: 112px; resize: vertical; }
+.ask .ask-trap { display: none; }
+.ask-send { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.ask-send [aria-disabled] { opacity: .6; }
+.ask-send span { flex: 1 1 15em; }
+@media (min-width: 560px) { .ask { grid-template-columns: 1fr 1fr; } .ask-wide { grid-column: 1 / -1; } }
 /* The name on the tube is a text field, set like the printed one. A patch of bare tube covers "Your Product" while
    someone types. --x is the label's own narrowing, --s makes long names smaller (main.js), and the mask is the light
    that runs across the print. 16px keeps phones from zooming in. */

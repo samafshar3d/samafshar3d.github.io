@@ -301,7 +301,7 @@ function copy() {
 }
 
 /* ---- The pink tube: visitors type their product's name on the label. Long names get smaller to fit,
-   and the name becomes the subject of the email. Nothing is sent or stored. */
+   and the name becomes the subject of the email. It is only sent if the visitor sends the contact form. */
 function label(el) {
   const field = $('input', el), tube = field.parentElement, mail = $('.mail a'), to = mail.href
   const pen = document.createElement('canvas').getContext('2d')
@@ -313,12 +313,30 @@ function label(el) {
     mail.href = name ? `${to}?subject=${encodeURIComponent(`Visuals for ${name}`)}` : to
   }
   field.addEventListener('input', fit)
-  field.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) field.blur() })
+  field.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); field.blur() } })
   el.addEventListener('mousedown', (e) => { if (e.target !== field) e.preventDefault() })   // pressing on the tube keeps the field active
   field.addEventListener('blur', () => { if (!field.value.trim()) { field.value = ''; fit() } })
   document.fonts.addEventListener('loadingdone', fit)   // the first letters may still be in another font
   fit()
 }
 
+/* ---- The contact form: sends without leaving the page. If that fails, the text stays in the fields.
+   Without JavaScript the browser sends the form itself and shows Formspree's thank-you page. */
+function ask(form) {
+  const send = $('button', form), note = $('[role=status]', form), name = send.textContent; let busy = false
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    if (busy) return
+    const data = new FormData(form); if (!data.get('product')?.trim()) data.delete('product')
+    busy = true; send.setAttribute('aria-disabled', 'true'); send.textContent = 'Sending'; note.textContent = ''
+    const stop = new AbortController(), late = setTimeout(() => stop.abort(), 20000)
+    let sent = false
+    try { sent = (await fetch(form.getAttribute('action'), { method: 'POST', body: data, headers: { Accept: 'application/json' }, signal: stop.signal })).ok } catch {}
+    clearTimeout(late); busy = false; send.removeAttribute('aria-disabled'); send.textContent = name
+    note.textContent = sent ? 'Sent, thank you. I’ll reply by email.' : 'That didn’t send. Your text is still here: try again, or email me.'
+    if (sent) { form.reset(); $('[data-label] input')?.dispatchEvent(new Event('input')) }
+  })
+}
+
 motion(); openingShot(); headings(); silentLoops(); theatre(); bar(); copy()
-$$('[data-explorer]').forEach(explorer); $$('[data-views]').forEach(views); $$('[data-snap]').forEach(snap); $$('[data-wipe]').forEach(wipe); $$('[data-me]').forEach(me); $$('[data-label]').forEach(label)
+$$('[data-explorer]').forEach(explorer); $$('[data-views]').forEach(views); $$('[data-snap]').forEach(snap); $$('[data-wipe]').forEach(wipe); $$('[data-me]').forEach(me); $$('[data-label]').forEach(label); $$('[data-ask]').forEach(ask)
