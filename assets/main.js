@@ -26,12 +26,13 @@ function motion() {
    and the work climbs out of the laptop. Any scroll, key or touch ends it.
    It plays on the first visit, and whenever motion is switched on at the top of the page:
    where the system has animations off, that button is the only way to see it. */
-let shots = [], ended = false, opening = false
+let shots = [], ended = false, opening = false, rested
+const opened = new Promise((r) => { rested = r })   // over, skipped, or not played at all
 const endIntro = () => { ended = true; shots.forEach((a) => a.playState !== 'finished' && a.finish()) }
 
 function openingShot() {
   const hero = $('.hero'), scene = hero && $('.scene', hero)
-  const plain = () => { opening = false; root.classList.remove('intro', 'asked'); drift() }
+  const plain = () => { opening = false; root.classList.remove('intro', 'asked'); drift(); rested() }
   if (scene) addEventListener('motionchange', () => { if (!calm() && scrollY < 10) { root.classList.add('intro', 'asked'); play() } })
   if (scene && root.classList.contains('intro') && !calm()) play()
   else plain()
@@ -44,7 +45,8 @@ function openingShot() {
     Promise.race([ready, wait(3000)]).then(() => {
       if (ended || calm() || scrollY > 10) return plain()
       const out = 'cubic-bezier(.16,1,.3,1)', camera = 'cubic-bezier(.7,0,.12,1)'
-      const go = (el, frames, delay, duration, easing = out, more) => el && shots.push(el.animate(frames, { delay, duration, easing, fill: 'backwards', ...more }))
+      const pace = .8   // of the times below: smaller is quicker
+      const go = (el, frames, delay, duration, easing = out, more) => el && shots.push(el.animate(frames, { delay: delay * pace, duration: duration * pace, easing, fill: 'backwards', ...more }))
       const pick = (n) => $(`.bot.${n}`, scene)
       go($('.screen', scene), [{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, clipPath: 'inset(0 0 0 0)' }], 0, 750, camera)
       go(scene, [{ scale: 1.5 }, { scale: 1 }], 0, 2150, camera)
@@ -62,25 +64,38 @@ function openingShot() {
   }
 }
 
-/* ---- Pointer: the laptop follows a little, the robots behind it move the other way, the lamp follows most */
+/* ---- Pointer: the laptop follows a little, the robots behind it move the other way, the lamp follows most.
+   Touch screens: the laptop follows the finger, and drifts to one side while the opening scrolls away. */
 let drifting = false
 function drift() {
-  if (drifting || !matchMedia('(hover:hover)').matches) return
+  const hero = $('.hero'), lamp = $('.lamp'), touch = matchMedia('(pointer:coarse)').matches   // some phones claim they can hover
+  if (drifting || (touch && !hero)) return
   drifting = true
-  const hero = $('.hero'), lamp = $('.lamp')
-  const items = hero ? $$('[data-cam]', hero).map((el) => ({ el, d: +el.dataset.cam })) : []
-  let px = 0, py = 0, x = 0, y = 0, seen = !!hero, raf = 0
-  const frame = () => {
+  const items = hero ? $$('[data-cam]', hero).map((el) => ({ el, d: +el.dataset.cam })) : [], wires = hero && $('.xray img', hero)
+  let px = 0, py = 0, x = 0, y = 0, seen = !!hero, raf = 0, last = 0, k = 1, finger = false
+  // on touch the wireframes use most of the spare edge they have (7 of their 114 %), and no more
+  const size = () => { k = Math.min(1, touch ? wires.offsetWidth * .0023 : innerWidth / 1600) }
+  const frame = (now) => {
     raf = 0
     if (calm() || opening) return
-    x += (px - x) * .07; y += (py - y) * .07
-    if (lamp) lamp.style.translate = `${(x * 9).toFixed(2)}vw ${(y * 9).toFixed(2)}vh`
-    const k = Math.min(1, innerWidth / 1600)
+    // timed, so it is as quick at 60 pictures a second as at 144
+    const step = 1 - Math.exp(-Math.min(50, Math.max(4, now - last)) / (touch ? (finger ? 140 : 320) : 90))
+    last = now; x += (px - x) * step; y += (py - y) * step
+    if (lamp && !touch) lamp.style.translate = `${(x * 9).toFixed(2)}vw ${(y * 9).toFixed(2)}vh`
     if (seen) items.forEach(({ el, d }) => { el.style.translate = `${(x * d * k).toFixed(2)}px ${(y * d * k * .45).toFixed(2)}px` })
     if (Math.abs(px - x) + Math.abs(py - y) > .002) raf = requestAnimationFrame(frame)
   }
-  const kick = () => { if (!raf && !calm()) raf = requestAnimationFrame(frame) }
-  addEventListener('pointermove', (e) => { px = e.clientX / innerWidth * 2 - 1; py = e.clientY / innerHeight * 2 - 1; kick() }, { passive: true })
+  const kick = () => { if (!raf && !calm()) { last = performance.now(); raf = requestAnimationFrame(frame) } }
+  const aim = (X, Y) => { px = X / innerWidth * 2 - 1; py = Y / innerHeight * 2 - 1; kick() }
+  if (touch) {
+    const rest = () => { if (!finger && seen) { px = Math.min(1, scrollY / hero.offsetHeight * 1.6); py = -px; kick() } }
+    const on = (e) => { if (seen) { finger = true; aim(e.touches[0].clientX, e.touches[0].clientY) } }
+    const off = () => { finger = false; rest() }
+    for (const e of ['touchstart', 'touchmove']) addEventListener(e, on, { passive: true })
+    for (const e of ['touchend', 'touchcancel']) addEventListener(e, off, { passive: true })
+    addEventListener('scroll', rest, { passive: true })
+  } else addEventListener('pointermove', (e) => aim(e.clientX, e.clientY), { passive: true })
+  size(); addEventListener('resize', size)
   addEventListener('motionchange', () => {
     if (!calm()) return kick()
     cancelAnimationFrame(raf); raf = 0
@@ -110,7 +125,17 @@ function headings() {
   $$('h2').forEach((h) => io.observe(h))
 }
 
-/* ---- Silent loops: fetched near the screen, playing only on it */
+/* ---- Covers: the films' still pictures wait until the opening is over, or until they are half a screen away */
+const loaded = Promise.all([opened, new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })))])
+function covers() {
+  const all = $$('video[data-poster]')
+  const show = (v) => { near.unobserve(v); if (v.dataset.poster) { v.poster = v.dataset.poster; v.removeAttribute('data-poster') } }
+  const near = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && show(e.target)), { rootMargin: '50% 0px' })
+  all.forEach((v) => near.observe(v))
+  loaded.then(() => all.forEach(show))
+}
+
+/* ---- Silent loops: fetched near the screen once the opening is over, playing only on it */
 const loops = new Set()
 function silentLoops() {
   const big = innerWidth * Math.min(devicePixelRatio, 2) > 1100 && !navigator.connection?.saveData
@@ -120,7 +145,9 @@ function silentLoops() {
     const phone = matchMedia('(max-width: 759px) and (orientation: portrait)').matches && v.dataset.phone
     v.src = phone || (big && wide ? v.dataset.src : v.dataset.small || v.dataset.src)
   }
-  const near = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && !calm()) { load(e.target); near.unobserve(e.target) } }), { rootMargin: '60% 0px' })
+  // with preload="none" an address alone fetches nothing before play()
+  const ready = (v) => { if (v.src || calm()) return; if (!navigator.connection?.saveData) v.preload = 'auto'; load(v) }
+  const near = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && !calm()) { near.unobserve(e.target); loaded.then(() => ready(e.target)) } }), { rootMargin: '60% 0px' })
   const seen = new IntersectionObserver((es) => es.forEach((e) => {
     const v = e.target
     if (e.isIntersecting) { loops.add(v); if (!calm() && !$('.theatre[open]')) { load(v); v.play().catch(() => {}) } }
@@ -218,7 +245,7 @@ function snap(el) {
   // before the film runs, its still picture lights the room
   const first = new Image()
   first.onload = () => { if (v.readyState < 2) pen.drawImage(first, 0, 0, first.naturalWidth, first.naturalHeight * .42, 0, 0, 32, 20) }
-  first.src = v.poster
+  new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); first.src = v.dataset.poster || v.poster } }, { rootMargin: '100% 0px' }).observe(el)
   v.addEventListener('play', paint)
   v.addEventListener('seeked', paint)
 }
@@ -338,5 +365,5 @@ function ask(form) {
   })
 }
 
-motion(); openingShot(); headings(); silentLoops(); theatre(); bar(); copy()
+motion(); openingShot(); headings(); covers(); silentLoops(); theatre(); bar(); copy()
 $$('[data-explorer]').forEach(explorer); $$('[data-views]').forEach(views); $$('[data-snap]').forEach(snap); $$('[data-wipe]').forEach(wipe); $$('[data-me]').forEach(me); $$('[data-label]').forEach(label); $$('[data-ask]').forEach(ask)
