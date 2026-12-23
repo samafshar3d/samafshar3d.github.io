@@ -112,7 +112,7 @@ html:not(.js) .motion { display: none; }
 /* the live screen: the same robots, still as wireframes */
 .screen { position: absolute; left: 22.86%; top: 11.45%; width: 44.44%; height: 36.98%; overflow: hidden; background: #1b1d20; pointer-events: auto; }
 .screen::before { content: ""; position: absolute; }
-.xray { position: absolute; left: calc(100% * (.2295 - .2286) / .4444 - 7% * .4425 / .4444); top: calc(100% * (.1163 - .1145) / .3698 - 7% * .3666 / .3698); width: calc(114% * .4425 / .4444); }
+.xray { position: absolute; left: calc(100% * (.2295 - .2286) / .4444 - 12% * .4425 / .4444); top: calc(100% * (.1163 - .1145) / .3698 - 12% * .3666 / .3698); width: calc(124% * .4425 / .4444); }
 .screen::after { content: ""; position: absolute; inset: 0; background: linear-gradient(116deg, rgb(255 255 255 / .075), rgb(255 255 255 / .02) 34%, transparent 34.4%); }
 .item { position: absolute; text-decoration: none; pointer-events: auto; }
 .item img { transition: translate .5s var(--out), filter .2s; }

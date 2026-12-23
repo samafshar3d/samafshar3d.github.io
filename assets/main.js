@@ -64,17 +64,24 @@ function openingShot() {
   }
 }
 
-/* ---- Pointer: the laptop follows a little, the robots behind it move the other way, the lamp follows most.
+/* ---- Pointer: the laptop follows and turns towards the mouse, the robots behind it move the other way, the lamp follows most.
    Touch screens: the laptop follows the finger, and drifts to one side while the opening scrolls away. */
 let drifting = false
 function drift() {
   const hero = $('.hero'), lamp = $('.lamp'), touch = matchMedia('(pointer:coarse)').matches   // some phones claim they can hover
   if (drifting || (touch && !hero)) return
   drifting = true
-  const items = hero ? $$('[data-cam]', hero).map((el) => ({ el, d: +el.dataset.cam })) : [], wires = hero && $('.xray img', hero)
-  let px = 0, py = 0, x = 0, y = 0, seen = !!hero, raf = 0, last = 0, k = 1, finger = false
-  // on touch the wireframes use most of the spare edge they have (7 of their 114 %), and no more
-  const size = () => { k = Math.min(1, touch ? wires.offsetWidth * .0023 : innerWidth / 1600) }
+  const items = hero ? $$('[data-cam]', hero).map((el) => ({ el, d: +el.dataset.cam })) : [], wires = hero && $('.xray img', hero), held = hero && $('.held', hero)
+  const go = 44, robots = hero ? -$('.bots', hero).dataset.cam : 0   // pixels at the edge: the laptop's, and the robots' the other way
+  let px = 0, py = 0, x = 0, y = 0, seen = !!hero, raf = 0, last = 0, k = 1, right = 1, finger = false
+  // the wireframes move 60 px and have a spare edge of 12 of their 124 %: on small screens everything moves less, so they never run out
+  const size = () => {
+    if (!hero) return
+    k = Math.min(1, wires.offsetWidth * .00148)
+    // where the text stands beside the arm, the laptop only goes right until the arm is close to it (its edge is at .865 of the width, the turn included)
+    const text = $('.hero-side', hero), w = held.offsetWidth, arm = $('.scene', hero).getBoundingClientRect().left + held.offsetLeft + w * .865
+    right = getComputedStyle(text).position === 'absolute' ? Math.max(0, Math.min(1, (text.getBoundingClientRect().left - arm - 10) / (go * k))) : 1
+  }
   const frame = (now) => {
     raf = 0
     if (calm() || opening) return
@@ -82,7 +89,12 @@ function drift() {
     const step = 1 - Math.exp(-Math.min(50, Math.max(4, now - last)) / (touch ? (finger ? 140 : 320) : 90))
     last = now; x += (px - x) * step; y += (py - y) * step
     if (lamp && !touch) lamp.style.translate = `${(x * 9).toFixed(2)}vw ${(y * 9).toFixed(2)}vh`
-    if (seen) items.forEach(({ el, d }) => { el.style.translate = `${(x * d * k).toFixed(2)}px ${(y * d * k * .45).toFixed(2)}px` })
+    if (seen) {
+      const put = (el, X, Y) => { el.style.translate = `${(X * k).toFixed(2)}px ${(Y * k * .45).toFixed(2)}px` }, X = x * go * (x > 0 ? right : 1), Y = y * go
+      items.forEach(({ el, d }) => put(el, x * d, y * d))
+      put(held, X, Y); put(wires, -X - x * robots, -Y - y * robots)   // the wireframes stay on the robots
+      held.style.transform = `perspective(${Math.round(held.offsetWidth * 1.25)}px) rotateY(${(x * 5).toFixed(2)}deg) rotateX(${(y * -3).toFixed(2)}deg)`
+    }
     if (Math.abs(px - x) + Math.abs(py - y) > .002) raf = requestAnimationFrame(frame)
   }
   const kick = () => { if (!raf && !calm()) { last = performance.now(); raf = requestAnimationFrame(frame) } }
@@ -95,11 +107,12 @@ function drift() {
     for (const e of ['touchend', 'touchcancel']) addEventListener(e, off, { passive: true })
     addEventListener('scroll', rest, { passive: true })
   } else addEventListener('pointermove', (e) => aim(e.clientX, e.clientY), { passive: true })
-  size(); addEventListener('resize', size)
+  size(); addEventListener('resize', size); document.fonts.ready.then(size)   // the text is wider or narrower in its own font
   addEventListener('motionchange', () => {
     if (!calm()) return kick()
     cancelAnimationFrame(raf); raf = 0
-    for (const el of [lamp, ...items.map((i) => i.el)]) if (el) el.style.translate = ''
+    for (const el of [lamp, held, wires, ...items.map((i) => i.el)]) if (el) el.style.translate = ''
+    if (held) held.style.transform = ''
   })
   if (hero) new IntersectionObserver(([e]) => { seen = e.isIntersecting }).observe(hero)
 }
